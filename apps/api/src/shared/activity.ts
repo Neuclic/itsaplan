@@ -23,4 +23,6 @@ export const ActivityPayloadResponse = t.Object({
   // 'created' carries the title and description the issue was filed with.
   title: t.Optional(ActivitySide),
   description: t.Optional(ActivitySide),
+  // A backfilled record. The project activity feed leaves these out.
+  historical: t.Optional(t.Boolean()),
 });

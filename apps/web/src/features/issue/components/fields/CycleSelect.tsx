@@ -19,12 +19,14 @@ import { useTranslations } from 'next-intl';
 // A Pill trigger opening the cycles an issue can be planned into: the ones that have
 // not finished. A completed cycle is not offered — it records what it delivered — but
 // the one the issue already sits on stays listed, so it can be read and unplanned.
+// `includeCompleted` adds finished cycles, for an owner recording a completed issue.
 export default function CycleSelect({
   projectKey,
   value,
   onChange,
   trigger,
   defaultOpen = false,
+  includeCompleted = false,
 }: {
   projectKey: string;
   value: CycleRef | null;
@@ -33,12 +35,13 @@ export default function CycleSelect({
   trigger?: ReactNode;
   // Opens the list on mount, for a field the person has just added.
   defaultOpen?: boolean;
+  includeCompleted?: boolean;
 }) {
   const t = useTranslations('issue.cycleSelect');
   const [open, setOpen] = useState(defaultOpen);
   // A caller's own trigger shows the value itself, so then the list is read only
   // while open: a Timeline mounts one select per row.
-  const { data } = useCycleOptionsQuery(trigger && !open ? null : projectKey);
+  const { data } = useCycleOptionsQuery(trigger && !open ? null : projectKey, includeCompleted);
   const planned = data ?? [];
   const cycles =
     value && !planned.some((c) => c.id === value.id)

@@ -186,13 +186,20 @@ export async function requireProjectAdmin(
 // project, or an owner or manager of the team that owns it. Granting project
 // ownership asks for it — an owner bypasses the role matrix, so the member
 // permission that fills the list must not also be able to hand that out.
+export async function isProjectAdmin(
+  project: { id: number; teamId: number },
+  user: AuthUser | undefined | null,
+): Promise<boolean> {
+  const current = requireUser(user);
+  if ((await getProjectAccess(project.id, current.id))?.role === 'owner') return true;
+  return runsTeam((await getTeamAccess(project.teamId, current.id))?.role ?? null);
+}
+
 export async function assertProjectAdmin(
   project: ProjectRow,
   user: AuthUser | undefined | null,
 ): Promise<void> {
-  const current = requireUser(user);
-  if ((await getProjectAccess(project.id, current.id))?.role === 'owner') return;
-  if (runsTeam((await getTeamAccess(project.teamId, current.id))?.role ?? null)) return;
+  if (await isProjectAdmin(project, user)) return;
   throw new HttpError(403, 'Only a project owner or a team owner or manager can do this');
 }
 

@@ -73,6 +73,8 @@ export interface Issue {
   // When the issue entered its current column (or createdAt if it never moved).
   // Drives the "time in current status" badge.
   statusSince: string;
+  // When the issue entered the completed state it is still in, or null.
+  completedAt: string | null;
   // Unguessable token for the public read-only share link, or null when not shared.
   shareToken: string | null;
   // Whether that link exposes the issue in full (assignees, labels, custom fields,
@@ -297,6 +299,7 @@ export interface NewIssueInput {
   estimateMinutes?: number | null;
   startDate?: string | null;
   dueDate?: string | null;
+  completedAt?: string | null;
   labelIds?: number[];
 }
 
@@ -332,6 +335,7 @@ export interface IssuePatch {
   estimateMinutes?: number | null;
   startDate?: string | null;
   dueDate?: string | null;
+  completedAt?: string | null;
   labelIds?: number[];
 }
 

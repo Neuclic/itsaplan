@@ -625,10 +625,13 @@ export async function recordActivity(
   issueId: number,
   events: ActivityInput[],
   actor?: ActivityActor,
+  at?: Date,
 ): Promise<{ id: number; action: string | null }[]> {
   return recordActivityEntries(
     events.map((event) => ({ issueId, event })),
     actor,
+    db,
+    at,
   );
 }
 
@@ -654,6 +657,9 @@ export async function recordActivityEntries(
   entries: { issueId: number; event: ActivityInput }[],
   actor?: ActivityActor,
   on: Executor = db,
+  // When set, the entries are a backfilled record: they sort at that moment and
+  // carry `historical`, which the project activity feed leaves out.
+  at?: Date,
 ): Promise<{ id: number; action: string | null }[]> {
   if (!entries.length) return [];
   const resolvedActorId = actorId(actor);
@@ -676,7 +682,8 @@ export async function recordActivityEntries(
         actorName,
         actorSource,
         action,
-        payload,
+        payload: at ? { ...payload, historical: true } : payload,
+        ...(at ? { createdAt: at } : {}),
       })),
     )
     .returning({ id: issueActivity.id, action: issueActivity.action });
@@ -774,6 +781,9 @@ export async function logIssueUpdate(
   before: IssueSnapshot,
   after: IssueSnapshot,
   actor?: ActivityActor,
+  // Actions in `actions` are written at `at` and marked historical. The rest of
+  // the same update stays a current edit.
+  historical?: { at: Date; actions: string[] },
 ): Promise<void> {
   const events: ActivityInput[] = [];
   if (before.title !== after.title)
@@ -848,13 +858,28 @@ export async function logIssueUpdate(
       from: textSide(before.dueDate),
       to: textSide(after.dueDate),
     });
-  const inserted = await recordActivity(after.id, events, actor);
+  const backdated = new Set(historical?.actions ?? []);
+  const inserted = [
+    ...(await recordActivity(
+      after.id,
+      events.filter((event) => !backdated.has(event.action)),
+      actor,
+    )),
+    ...(historical
+      ? await recordActivity(
+          after.id,
+          events.filter((event) => backdated.has(event.action)),
+          actor,
+          historical.at,
+        )
+      : []),
+  ];
 
   // Inbox notifications for the events with a dedicated notification type: a new
   // assignee, a status change, and the mentions a rewritten description added. Each
-  // links back to its activity row.
+  // links back to its activity row. A backfilled status change is not news.
   const assigneeChanged = before.assigneeUserId !== after.assigneeUserId;
-  const statusChanged = before.columnId !== after.columnId;
+  const statusChanged = before.columnId !== after.columnId && !backdated.has('status');
   const descriptionChanged = before.description !== after.description;
   if (!assigneeChanged && !statusChanged && !descriptionChanged) return;
   const [row] = await db

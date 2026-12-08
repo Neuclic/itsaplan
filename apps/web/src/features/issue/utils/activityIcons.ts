@@ -40,6 +40,7 @@ export const ACTION_ICON: Record<ActivityAction, LucideIcon> = {
   cycle: RefreshCw,
   start_date: Calendar,
   due_date: Calendar,
+  completed_at: Calendar,
   label_add: Tag,
   label_remove: Tag,
   link_add: Link2,

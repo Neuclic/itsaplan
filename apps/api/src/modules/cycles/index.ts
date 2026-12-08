@@ -3,7 +3,7 @@ import { mcpTool } from '#mcp/generate';
 import { noContent } from '#shared/http';
 import { guards, entityGuard, requiresPermission } from '#shared/guards';
 import { authContext } from '#shared/auth-context';
-import { assertPermission, readableProjectIds, requireUser } from '#shared/access';
+import { assertPermission, isProjectAdmin, readableProjectIds, requireUser } from '#shared/access';
 import { boundProjectId, isMcpRequest } from '#shared/mcp-request';
 import { HttpError } from '#shared/lib';
 import { accessErrors, commonErrors, errors } from '#shared/responses';
@@ -21,6 +21,7 @@ import {
   TransferCycleResponse,
   completedCyclesQuery,
   createCycleBody,
+  cycleOptionsQuery,
   cycleParams,
   listCyclesQuery,
   transferCycleBody,
@@ -32,6 +33,7 @@ import {
   listCycles,
   listCyclesInProjects,
   listPlannedCycles,
+  listFinishedCycleOptions,
   listCompletedCycles,
   getCycle,
   getCycleProjectId,
@@ -81,17 +83,23 @@ export const cycleRoutes = new Elysia({
   // resource gates.
   .get(
     '/projects/:projectKey/cycles/options',
-    async ({ project }) => {
-      const cycles = await listPlannedCycles(project.id);
-      return cycles.map((c) => ({ id: c.id, name: c.name, status: c.status }));
+    async ({ project, query, user }) => {
+      const planned = await listPlannedCycles(project.id);
+      const includeCompleted =
+        query.includeCompleted === 'true' && (await isProjectAdmin(project, user));
+      const finished = includeCompleted ? await listFinishedCycleOptions(project.id) : [];
+      return [...planned.map((c) => ({ id: c.id, name: c.name, status: c.status })), ...finished];
     },
     {
+      query: cycleOptionsQuery,
       permission: ['work_items', 'read'],
       feature: 'cycles',
       response: { 200: CycleOptionListResponse, ...accessErrors },
       detail: {
         summary: 'List cycle options',
-        description: 'The cycles an issue can be planned into: id, name and status.',
+        description:
+          'The cycles an issue can be planned into: id, name and status. ' +
+          'includeCompleted=true also lists finished cycles for a project owner or a team owner or manager.',
       },
     },
   )

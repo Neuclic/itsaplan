@@ -341,7 +341,7 @@ describe('cycles', () => {
       expect(res.status).toBe(400);
     });
 
-    it('rejects a completed cycle', async () => {
+    it('rejects an open issue on a completed cycle', async () => {
       const { asOwner, columnId } = await setup();
       const past = (await createCycle(asOwner, { startDate: day(-14), endDate: day(-8) })).data!;
 

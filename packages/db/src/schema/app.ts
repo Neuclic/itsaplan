@@ -2397,6 +2397,9 @@ export interface ActivityPayload {
   to?: ActivitySide;
   title?: ActivitySide;
   description?: ActivitySide;
+  // Set on a backfilled record. The project activity feed leaves these out, so a
+  // historical completion does not read as work that happened now.
+  historical?: boolean;
 }
 
 // Timeline of comments and change-log activity for issues and initiatives, in one

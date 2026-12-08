@@ -58,8 +58,10 @@ export const listCycles = (projectKey: string) =>
 export const listPlannedCycles = (projectKey: string) =>
   request<Cycle[]>(`/projects/${projectKey}/cycles?status=planned`);
 
-export const listCycleOptions = (projectKey: string) =>
-  request<CycleOption[]>(`/projects/${projectKey}/cycles/options`);
+export const listCycleOptions = (projectKey: string, includeCompleted = false) =>
+  request<CycleOption[]>(
+    `/projects/${projectKey}/cycles/options${includeCompleted ? '?includeCompleted=true' : ''}`,
+  );
 
 export const listCompletedCycles = (projectKey: string, params: PageParams) =>
   request<Page<Cycle>>(`/projects/${projectKey}/cycles/completed${pageQuery(params)}`);

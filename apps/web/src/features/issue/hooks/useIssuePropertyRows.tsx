@@ -19,6 +19,7 @@ import StatusSelect from '@/components/common/fields/StatusSelect';
 import TypeSelect from '@/components/common/fields/TypeSelect';
 import { type Embeddable } from '@/components/common/editor/attachmentEmbed';
 import { parseDate } from '@/utils/dates';
+import { usePermissions } from '@/hooks/usePermissions';
 import { fieldSaveKey, hasFieldValue } from '../utils/fieldValues';
 import { assignableMembers } from '@/utils/project';
 import DelegateSelect from '../components/fields/DelegateSelect';
@@ -103,6 +104,9 @@ export function useIssuePropertyRows({
 }: IssuePropertyRowsInput): IssuePropertyGroup[] {
   const t = useTranslations('issue.fields');
   const tPriority = useTranslations('common.priority');
+  const { isAdmin } = usePermissions(project);
+  const columnCompleted =
+    project.columns.find((column) => column.id === issue.columnId)?.stateType === 'completed';
   const hasMembers =
     assignableMembers(project.assignees).length > 0 || issue.assigneeUserId != null;
   const hasAgents = project.assignees.some((a) => a.kind === 'agent');
@@ -255,6 +259,7 @@ export function useIssuePropertyRows({
                   value={issue.cycle}
                   onChange={(cycle) => onPatch({ cycleId: cycle?.id ?? null })}
                   defaultOpen={openKey === 'cycle'}
+                  includeCompleted={isAdmin && columnCompleted}
                 />
                 <CycleHistoryBadge issueId={issue.id} />
               </div>
@@ -335,6 +340,25 @@ export function useIssuePropertyRows({
             />
           ),
         },
+        columnCompleted &&
+          (issue.completedAt != null || (isAdmin && !readOnly)) && {
+            key: 'completedAt',
+            label: t('completedAt'),
+            kind: 'pill',
+            filled: issue.completedAt != null,
+            icon: <CalendarIcon />,
+            node: (
+              <DatePill
+                value={issue.completedAt?.slice(0, 10) ?? null}
+                placeholder={t('completedAt')}
+                onChange={(v) => v && onPatch({ completedAt: v })}
+                readOnly={readOnly || !isAdmin}
+                clearable={false}
+                disabled={{ after: new Date() }}
+                defaultOpen={openKey === 'completedAt'}
+              />
+            ),
+          },
       ],
     },
     {

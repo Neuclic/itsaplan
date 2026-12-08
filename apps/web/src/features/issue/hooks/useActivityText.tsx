@@ -96,6 +96,8 @@ export function useActivityText() {
         return to
           ? { line: rich('dueDateSet', { date: fmtDate(to) }) }
           : { line: line('dueDateRemoved') };
+      case 'completed_at':
+        return { line: rich('completedAtSet', { date: fmtDate(to) }) };
       case 'label_add':
         return { line: rich('labelAdded', { label: to ?? '' }) };
       case 'label_remove':

@@ -59,6 +59,7 @@ export type ActivityAction =
   | 'cycle'
   | 'start_date'
   | 'due_date'
+  | 'completed_at'
   | 'label_add'
   | 'label_remove'
   | 'link_add'
@@ -109,6 +110,8 @@ export interface ActivityPayload {
   subject?: ActivitySide;
   from?: ActivitySide;
   to?: ActivitySide;
+  // A backfilled record. The project activity feed leaves these out.
+  historical?: boolean;
 }
 
 // One emoji on a comment and the members who reacted with it, the first first.

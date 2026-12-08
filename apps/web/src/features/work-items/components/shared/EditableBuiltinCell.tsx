@@ -11,6 +11,7 @@ import TypeSelect from '@/components/common/fields/TypeSelect';
 import CycleSelect from '@/features/issue/components/fields/CycleSelect';
 import DelegateSelect from '@/features/issue/components/fields/DelegateSelect';
 import InitiativeSelect from '@/features/issue/components/fields/InitiativeSelect';
+import { usePermissions } from '@/hooks/usePermissions';
 import { type TableColumn } from '../../utils/table';
 import { CellButton } from './CellButton';
 import { CellEditor } from './CellEditor';
@@ -33,9 +34,10 @@ export function EditableBuiltinCell({
   onPatch: (patch: IssuePatch) => void;
   children: ReactNode;
 }) {
+  const { isAdmin } = usePermissions(project);
   const editor = readOnly
     ? null
-    : builtinEditor(column, issue, project, onPatch, <CellButton>{children}</CellButton>);
+    : builtinEditor(column, issue, project, onPatch, <CellButton>{children}</CellButton>, isAdmin);
   return editor ? <CellEditor>{editor}</CellEditor> : children;
 }
 
@@ -45,6 +47,7 @@ function builtinEditor(
   project: ProjectDetail,
   onPatch: (patch: IssuePatch) => void,
   trigger: ReactNode,
+  isAdmin: boolean,
 ): ReactNode {
   switch (column) {
     case 'status':
@@ -123,6 +126,10 @@ function builtinEditor(
           value={issue.cycle}
           onChange={(cycle) => onPatch({ cycleId: cycle?.id ?? null })}
           trigger={trigger}
+          includeCompleted={
+            isAdmin &&
+            project.columns.find((item) => item.id === issue.columnId)?.stateType === 'completed'
+          }
         />
       );
     case 'startDate': {
