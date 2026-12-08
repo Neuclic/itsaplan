@@ -17,8 +17,9 @@ import { discordWorkspaces } from '#modules/discord/service';
 // every other project follows their defaults. Without either they receive nothing
 // (opt-in).
 
-// The issue events a member can subscribe to, matching the inbox notification types.
-export type EventKey = 'assigned' | 'mentioned' | 'commented' | 'state_changed' | 'reacted';
+// The events a member can subscribe to. The first five match the inbox notification
+// types. `due` is the push reminder for an issue's due date.
+export type EventKey = 'assigned' | 'mentioned' | 'commented' | 'state_changed' | 'reacted' | 'due';
 export type EventToggles = Record<EventKey, boolean>;
 
 export interface NotificationPreferenceDto {
@@ -50,8 +51,11 @@ export interface AccountNotificationPreferencesInput {
   projects?: { projectId: number; preferences: NotificationPreferenceDto | null }[];
 }
 
-// The body's shape: `reacted` is optional.
-type EventTogglesInput = Omit<EventToggles, 'reacted'> & { reacted?: boolean };
+// The body's shape: `reacted` and `due` are optional.
+type EventTogglesInput = Omit<EventToggles, 'reacted' | 'due'> & {
+  reacted?: boolean;
+  due?: boolean;
+};
 
 export interface ProjectPreferenceInput {
   emailEvents: EventTogglesInput;
@@ -72,6 +76,7 @@ function toToggles(value: unknown): EventToggles {
     commented: Boolean(o.commented),
     state_changed: Boolean(o.state_changed),
     reacted: Boolean(o.reacted),
+    due: Boolean(o.due),
   };
 }
 

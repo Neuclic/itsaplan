@@ -215,7 +215,8 @@
       "mentioned": "Menciones",
       "commented": "Comentarios en tickets que sigues",
       "state_changed": "Cambios de estado en tickets que sigues",
-      "reacted": "Reacciones a tus comentarios"
+      "reacted": "Reacciones a tus comentarios",
+      "due": "Vence hoy y atrasadas"
     },
     "channels": "Canales",
     "email": "Correo",

@@ -4,6 +4,7 @@ import type { NotificationPreferences } from '@/lib/api/endpoints/notificationPr
 import {
   CHANNEL_EVENTS,
   NOTIFICATION_EVENTS,
+  PUSH_ONLY_EVENTS,
   type NotificationChannel,
 } from '../../utils/notificationEvents';
 
@@ -22,6 +23,9 @@ export default function AccountNotificationEvents({
   onChange: (value: NotificationPreferences) => void;
 }) {
   const t = useTranslations('account.notifications');
+  const events = NOTIFICATION_EVENTS.filter(
+    (event) => !PUSH_ONLY_EVENTS.has(event) || channels.includes('push'),
+  );
   return (
     <div>
       <div className="flex min-h-8 items-center text-xs text-muted-foreground">
@@ -32,10 +36,13 @@ export default function AccountNotificationEvents({
           </span>
         ))}
       </div>
-      {NOTIFICATION_EVENTS.map((event) => (
+      {events.map((event) => (
         <div key={event} className="flex flex-wrap items-center pt-3 sm:min-h-10 sm:pt-0">
           <span className="w-full text-sm sm:w-auto sm:flex-1">{t(`events.${event}`)}</span>
           {channels.map((channel) => {
+            if (PUSH_ONLY_EVENTS.has(event) && channel !== 'push') {
+              return <span key={channel} className={CELL} />;
+            }
             const key = CHANNEL_EVENTS[channel];
             return (
               <span key={channel} className={`${CELL} min-h-11 sm:min-h-0`}>

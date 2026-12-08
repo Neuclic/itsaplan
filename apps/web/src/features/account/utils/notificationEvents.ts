@@ -11,7 +11,11 @@ export const NOTIFICATION_EVENTS: (keyof NotificationEventToggles)[] = [
   'commented',
   'state_changed',
   'reacted',
+  'due',
 ];
+
+// A reminder with no inbox row. The matrix shows it in the Push column only.
+export const PUSH_ONLY_EVENTS = new Set<keyof NotificationEventToggles>(['due']);
 
 // The channels in the order of their columns, with the field that holds their events.
 export const CHANNEL_EVENTS = {
@@ -30,6 +34,7 @@ const NO_EVENTS: NotificationEventToggles = {
   commented: false,
   state_changed: false,
   reacted: false,
+  due: false,
 };
 
 export const NO_NOTIFICATIONS: NotificationPreferences = {

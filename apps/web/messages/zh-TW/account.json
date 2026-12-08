@@ -215,7 +215,8 @@
       "mentioned": "提及",
       "commented": "關注的工作項目的留言",
       "state_changed": "關注的工作項目的狀態變化",
-      "reacted": "對你留言的回應"
+      "reacted": "對你留言的回應",
+      "due": "今天到期和已逾期"
     },
     "channels": "管道",
     "email": "郵件",

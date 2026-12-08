@@ -215,7 +215,8 @@
       "mentioned": "Mentions",
       "commented": "Commentaires sur les tickets que vous suivez",
       "state_changed": "Changements d'état des tickets que vous suivez",
-      "reacted": "Réactions à vos commentaires"
+      "reacted": "Réactions à vos commentaires",
+      "due": "Échéance aujourd'hui et en retard"
     },
     "channels": "Canaux",
     "email": "E-mail",

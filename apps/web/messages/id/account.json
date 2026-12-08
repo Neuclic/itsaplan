@@ -215,7 +215,8 @@
       "mentioned": "Sebutan",
       "commented": "Komentar pada issue yang Anda pantau",
       "state_changed": "Perubahan status pada issue yang Anda pantau",
-      "reacted": "Reaksi pada komentar Anda"
+      "reacted": "Reaksi pada komentar Anda",
+      "due": "Jatuh tempo hari ini dan terlambat"
     },
     "channels": "Saluran",
     "email": "Email",

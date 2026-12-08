@@ -215,7 +215,8 @@
       "mentioned": "Mentions",
       "commented": "Comments on watched issues",
       "state_changed": "Status changes on watched issues",
-      "reacted": "Reactions to your comments"
+      "reacted": "Reactions to your comments",
+      "due": "Due today and overdue"
     },
     "channels": "Channels",
     "email": "Email",
