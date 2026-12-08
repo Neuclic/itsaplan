@@ -8,6 +8,8 @@
   "notificationType": "Bildirim türü",
   "showRead": "Okunanları göster",
   "showSnoozed": "Ertelenenleri göster",
+  "groupByIssue": "İşe göre grupla",
+  "groupCount": "{count} bildirim",
   "markAllRead": "Tümünü okundu olarak işaretle",
   "deleteAllRead": "Okunanların tümünü sil",
   "deleteAllCompleted": "Tamamlanan işlerin bildirimlerini sil",

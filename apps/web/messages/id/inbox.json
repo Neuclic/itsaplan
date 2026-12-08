@@ -8,6 +8,8 @@
   "notificationType": "Tipe notifikasi",
   "showRead": "Tampilkan yang sudah dibaca",
   "showSnoozed": "Tampilkan yang ditunda",
+  "groupByIssue": "Kelompokkan menurut issue",
+  "groupCount": "{count} notifikasi",
   "markAllRead": "Tandai semua sudah dibaca",
   "deleteAllRead": "Hapus semua yang sudah dibaca",
   "deleteAllCompleted": "Hapus notifikasi untuk issue yang telah selesai",

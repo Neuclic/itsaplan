@@ -8,6 +8,8 @@
   "notificationType": "通知类型",
   "showRead": "显示已读通知",
   "showSnoozed": "显示已稍后提醒的通知",
+  "groupByIssue": "按工作项分组",
+  "groupCount": "{count} 条通知",
   "markAllRead": "全部标为已读",
   "deleteAllRead": "删除所有已读通知",
   "deleteAllCompleted": "删除已完成工作项的通知",

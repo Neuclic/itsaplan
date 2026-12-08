@@ -25,18 +25,22 @@ const TYPES: NotificationType[] = [
 ];
 
 // The inbox list header: title with unread count, a type filter, display toggles
-// (show read / snoozed), and the bulk-action menu.
+// (show read / snoozed / group by issue), and the bulk-action menu.
 export default function InboxToolbar({
   unread,
   filters,
+  groupByIssue,
   onFiltersChange,
+  onGroupByIssueChange,
   onMarkAllRead,
   onDeleteRead,
   onDeleteCompleted,
 }: {
   unread: number;
   filters: NotificationFilters;
+  groupByIssue: boolean;
   onFiltersChange: (next: NotificationFilters) => void;
+  onGroupByIssueChange: (groupByIssue: boolean) => void;
   onMarkAllRead: () => void;
   onDeleteRead: () => void;
   onDeleteCompleted: () => Promise<void>;
@@ -101,6 +105,13 @@ export default function InboxToolbar({
               onSelect={(e) => e.preventDefault()}
             >
               {t('showSnoozed')}
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuCheckboxItem
+              checked={groupByIssue}
+              onCheckedChange={(v) => onGroupByIssueChange(v === true)}
+              onSelect={(e) => e.preventDefault()}
+            >
+              {t('groupByIssue')}
             </DropdownMenuCheckboxItem>
           </DropdownMenuContent>
         </DropdownMenu>
