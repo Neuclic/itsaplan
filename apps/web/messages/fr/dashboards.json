@@ -98,6 +98,10 @@
     "cycle_time": {
       "label": "Temps par colonne",
       "description": "Temps passé dans chaque colonne par les tickets terminés du cycle en cours"
+    },
+    "completion": {
+      "label": "Avancement",
+      "description": "Part des tickets terminés. Les tickets annulés ne comptent pas."
     }
   },
   "breakdown": {
@@ -255,6 +259,10 @@
       "external": "Externe",
       "internal": "Interne"
     }
+  },
+  "completion": {
+    "empty": "Aucun ticket à compter pour l’instant.",
+    "doneOf": "{done} sur {total} terminés"
   },
   "defaultWidgets": {
     "open": "Ouverts",

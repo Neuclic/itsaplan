@@ -98,6 +98,10 @@
     "cycle_time": {
       "label": "زمان در ستون‌ها",
       "description": "مدتی که تسک‌های انجام‌شدهٔ سیکل جاری در هر ستون ماندند"
+    },
+    "completion": {
+      "label": "پیشرفت",
+      "description": "سهم تسک‌های انجام‌شده. تسک‌های لغوشده شمرده نمی‌شوند."
     }
   },
   "breakdown": {
@@ -255,6 +259,10 @@
       "external": "خارجی",
       "internal": "داخلی"
     }
+  },
+  "completion": {
+    "empty": "هنوز تسکی برای شمارش نیست.",
+    "doneOf": "{done} از {total} انجام شده"
   },
   "defaultWidgets": {
     "open": "باز",

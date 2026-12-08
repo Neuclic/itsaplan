@@ -7,6 +7,7 @@ import { noCycleTimeReason } from '@/utils/cycleReport';
 import CycleBurnup from '@/components/common/cycle-report/CycleBurnup';
 import CycleBreakdown from '@/components/common/cycle-report/CycleBreakdown';
 import CycleTimeInColumns from '@/components/common/cycle-report/CycleTimeInColumns';
+import CompletionWidget from './widgets/CompletionWidget';
 import StatWidget from './widgets/StatWidget';
 import BreakdownWidget from './widgets/BreakdownWidget';
 import ThroughputWidget from './widgets/ThroughputWidget';
@@ -43,6 +44,8 @@ export default function WidgetBody({
     </ActiveCycleWidget>
   );
   switch (widget.type) {
+    case 'completion':
+      return <CompletionWidget />;
     case 'stat':
       return <StatWidget config={config} />;
     case 'breakdown':

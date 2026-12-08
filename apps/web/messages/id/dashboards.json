@@ -98,6 +98,10 @@
     "cycle_time": {
       "label": "Waktu di kolom",
       "description": "Berapa lama issue yang selesai di siklus saat ini berada di setiap kolom"
+    },
+    "completion": {
+      "label": "Penyelesaian",
+      "description": "Bagian issue yang selesai. Issue yang dibatalkan tidak dihitung."
     }
   },
   "breakdown": {
@@ -255,6 +259,10 @@
       "external": "Eksternal",
       "internal": "Internal"
     }
+  },
+  "completion": {
+    "empty": "Belum ada issue untuk dihitung.",
+    "doneOf": "{done} dari {total} selesai"
   },
   "defaultWidgets": {
     "open": "Terbuka",

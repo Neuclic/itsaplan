@@ -98,6 +98,10 @@
     "cycle_time": {
       "label": "Tiempo en columnas",
       "description": "Cuánto tiempo pasaron los tickets completados del ciclo actual en cada columna"
+    },
+    "completion": {
+      "label": "Avance",
+      "description": "Parte de los tickets terminados. Los cancelados no cuentan."
     }
   },
   "breakdown": {
@@ -255,6 +259,10 @@
       "external": "Externo",
       "internal": "Interno"
     }
+  },
+  "completion": {
+    "empty": "Todavía no hay tickets que contar.",
+    "doneOf": "{done} de {total} terminados"
   },
   "defaultWidgets": {
     "open": "Abiertos",

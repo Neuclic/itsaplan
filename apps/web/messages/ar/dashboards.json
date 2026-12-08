@@ -98,6 +98,10 @@
     "cycle_time": {
       "label": "الوقت في الأعمدة",
       "description": "المدة التي قضتها المهام المنجزة في الدورة الحالية في كل عمود"
+    },
+    "completion": {
+      "label": "الإنجاز",
+      "description": "نسبة المهام المنجزة. المهام الملغاة لا تُحتسب."
     }
   },
   "breakdown": {
@@ -255,6 +259,10 @@
       "external": "خارجي",
       "internal": "داخلي"
     }
+  },
+  "completion": {
+    "empty": "لا توجد مهام للعد بعد.",
+    "doneOf": "{done} من {total} منجزة"
   },
   "defaultWidgets": {
     "open": "مفتوحة",
