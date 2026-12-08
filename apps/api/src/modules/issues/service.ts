@@ -46,7 +46,7 @@ import type { IssueQuery } from '#modules/agents/core/issue-query';
 import { iso, num, numOrNull, shareLive, HttpError, withoutNul } from '#shared/lib';
 import type { ProjectRow } from '#modules/projects/service';
 import { projectRefSql } from '#modules/teams/ref';
-import { assertProjectFeature } from '#shared/access';
+import { assertProjectFeature, isProjectAdmin } from '#shared/access';
 import {
   getCustomFieldById,
   type CustomFieldRow,
@@ -71,7 +71,7 @@ import { autoWatchIssue } from './watchers';
 import { attachLoggedMinutes } from './worklogs';
 import { checklistGateBreach, tickChecklistItems } from './checklists';
 import { recordCycleChange } from './cycle-history';
-import { recordStatusChange } from './status-history';
+import { recordHistoricalCompletion, recordStatusChange } from './status-history';
 import { mapAttachment, type AttachmentRow } from '#modules/attachments/service';
 import { notifyIssueChange, notifyTextMentions } from '#modules/notifications/service';
 import { emitIssueEvent } from './webhook-payload';
@@ -158,6 +158,9 @@ export interface IssueRow {
   // issue has sat in its current state. Populated by listIssues/getIssue; mapIssue
   // alone leaves it at createdAt.
   statusSince: string;
+  // When the issue entered the completed state it is still in, or null. Populated
+  // with statusSince; mapIssue alone leaves it null.
+  completedAt: string | null;
   // Unguessable token for the public read-only share link, or null when the issue
   // is not shared. Populated by mapIssue from the row.
   shareToken: string | null;
@@ -206,6 +209,7 @@ function mapIssue(row: typeof issue.$inferSelect, projectKey: string): IssueRow 
     updatedAt: iso(row.updatedAt),
     archivedAt: row.archivedAt ? iso(row.archivedAt) : null,
     statusSince: iso(row.createdAt),
+    completedAt: null,
     shareToken: shared ? row.shareToken : null,
     shareExtended: shared && row.shareExtended,
     shareExpiresAt: shared && row.shareExpiresAt ? iso(row.shareExpiresAt) : null,
@@ -221,11 +225,20 @@ function mapIssue(row: typeof issue.$inferSelect, projectKey: string): IssueRow 
 async function attachStatusSince(issues: IssueRow[], ids: number[] | SQLWrapper): Promise<void> {
   if (issues.length === 0) return;
   const rows = await db
-    .select({ issueId: issueStatus.issueId, enteredAt: issueStatus.enteredAt })
+    .select({
+      issueId: issueStatus.issueId,
+      enteredAt: issueStatus.enteredAt,
+      stateType: issueStatus.stateType,
+    })
     .from(issueStatus)
     .where(and(inArray(issueStatus.issueId, ids), isNull(issueStatus.leftAt)));
-  const byIssue = new Map(rows.map((r) => [r.issueId, iso(r.enteredAt)]));
-  for (const i of issues) i.statusSince = byIssue.get(i.id) ?? i.statusSince;
+  const byIssue = new Map(rows.map((r) => [r.issueId, r]));
+  for (const i of issues) {
+    const row = byIssue.get(i.id);
+    if (!row) continue;
+    i.statusSince = iso(row.enteredAt);
+    i.completedAt = row.stateType === 'completed' ? iso(row.enteredAt) : null;
+  }
 }
 
 // The subset of issue columns the change log diffs.
@@ -1021,6 +1034,9 @@ export interface NewIssueInput {
   estimateMinutes?: number | null;
   startDate?: string | null;
   dueDate?: string | null;
+  // Day the issue was completed, for a record filed already done. Only an owner
+  // or admin may set it, and only on a completed column.
+  completedAt?: string | null;
   labelIds?: number[];
 }
 
@@ -1056,22 +1072,81 @@ async function assertInitiative(
     throw new HttpError(400, 'Initiative must belong to this project');
 }
 
-// Enforces that a linked cycle belongs to the same project and has not finished: a
-// completed cycle is the record of what it delivered, so no issue is planned into it
-// after the fact. Only checks when the link changes to a non-null value — clearing
-// it, and keeping the cycle an issue is already on, stay allowed. Throws 400
-// otherwise.
+function todayUtc(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function utcMidnight(day: string): Date {
+  return new Date(`${day}T00:00:00.000Z`);
+}
+
+async function columnStateType(columnId: number): Promise<string | null> {
+  const [row] = await db
+    .select({ stateType: projectColumn.stateType })
+    .from(projectColumn)
+    .where(eq(projectColumn.id, columnId));
+  return row?.stateType ?? null;
+}
+
+// The day the issue entered the completed column it is still in, or null.
+async function openCompletionDay(issueId: number): Promise<string | null> {
+  const [row] = await db
+    .select({ enteredAt: issueStatus.enteredAt, stateType: issueStatus.stateType })
+    .from(issueStatus)
+    .where(and(eq(issueStatus.issueId, issueId), isNull(issueStatus.leftAt)));
+  if (!row || row.stateType !== 'completed') return null;
+  return row.enteredAt.toISOString().slice(0, 10);
+}
+
+// Recording a past completion, or planning into a finished cycle, rewrites what a
+// sprint report says. That is an owner's or admin's job.
+async function assertMayRecordHistory(
+  projectId: number,
+  actor: ActivityActor | undefined,
+): Promise<void> {
+  const userId = actorId(actor);
+  if (!userId)
+    throw new HttpError(403, 'Only a project owner or a team owner or manager can do this');
+  const [project] = await db
+    .select({ id: projectTable.id, teamId: projectTable.teamId })
+    .from(projectTable)
+    .where(eq(projectTable.id, projectId));
+  if (!project) throw new HttpError(404, 'Project not found');
+  if (!(await isProjectAdmin(project, { id: userId })))
+    throw new HttpError(403, 'Only a project owner or a team owner or manager can do this');
+}
+
+function assertCompletionDay(day: string): void {
+  if (day > todayUtc()) throw new HttpError(400, 'Completion date cannot be in the future');
+}
+
+// Enforces that a linked cycle belongs to the same project. A finished cycle takes
+// a completed issue whose completion day falls inside it, and only from an owner
+// or admin; the returned instant is the cycle's start, so the report counts the
+// issue as planned then. An open issue still cannot be planned into one. Only
+// checks when the link changes to a non-null value — clearing it, and keeping the
+// cycle an issue is already on, stay allowed. Throws 400 otherwise. `history` is
+// omitted by the transfer of unfinished work, which never targets a finished cycle.
 async function assertCycle(
   projectId: number,
   cycleId: number | null | undefined,
   currentCycleId: number | null = null,
-): Promise<void> {
-  if (cycleId == null || cycleId === currentCycleId) return;
+  history?: { columnId: number; completionDay: string | null; actor?: ActivityActor },
+): Promise<Date | null> {
+  if (cycleId == null || cycleId === currentCycleId) return null;
   await assertProjectFeature(projectId, 'cycles');
   const ref = await getCycleRef(cycleId);
   if (!ref || ref.projectId !== projectId)
     throw new HttpError(400, 'Cycle must belong to this project');
-  if (ref.status === 'completed') throw new HttpError(400, 'A completed cycle takes no new issues');
+  if (ref.status !== 'completed') return null;
+  if (!history) throw new HttpError(400, 'A completed cycle takes no new issues');
+  await assertMayRecordHistory(projectId, history.actor);
+  if ((await columnStateType(history.columnId)) !== 'completed')
+    throw new HttpError(400, 'A completed cycle takes no new issues');
+  const day = history.completionDay;
+  if (!day || day < ref.startDate || day > ref.endDate)
+    throw new HttpError(400, 'Completion date must fall within the cycle');
+  return utcMidnight(ref.startDate);
 }
 
 // Enforces that a column belongs to the issue's project — issue.column_id only
@@ -1172,7 +1247,28 @@ export async function createIssue(
   );
   await assertDelegate(project.id, input.delegateUserId);
   await assertInitiative(project.id, input.initiativeId);
-  await assertCycle(project.id, input.cycleId);
+  const completionDay = input.completedAt ?? null;
+  if (completionDay) {
+    assertCompletionDay(completionDay);
+    if ((await columnStateType(input.columnId)) !== 'completed')
+      throw new HttpError(400, 'A completion date needs a completed column');
+    await assertMayRecordHistory(project.id, actor);
+    if (input.cycleId != null) {
+      const ref = await getCycleRef(input.cycleId);
+      if (ref && ref.projectId === project.id && ref.status !== 'completed')
+        throw new HttpError(
+          400,
+          'Set a completion date on a finished cycle, or on an issue that is not in a cycle',
+        );
+    }
+  }
+  const cycleEnteredAt = await assertCycle(project.id, input.cycleId, null, {
+    columnId: input.columnId,
+    completionDay,
+    actor,
+  });
+  const historical =
+    cycleEnteredAt != null || (completionDay != null && completionDay < todayUtc());
   await assertColumn(project.id, input.columnId);
   if (!opts?.skipWipLimit) await assertWipLimit(input.columnId);
   await assertIssueType(project.id, input.typeId);
@@ -1238,14 +1334,21 @@ export async function createIssue(
       ],
       actor,
       tx,
+      historical && completionDay ? utcMidnight(completionDay) : undefined,
     );
     return row;
   });
 
   // The first stretch of the status history starts when the issue does, so the
-  // entries of its creation fall inside it.
-  await recordStatusChange([issueId], input.columnId, createdAt);
-  if (input.cycleId != null) await recordCycleChange(issueId, null, input.cycleId);
+  // entries of its creation fall inside it. A completion date starts that stretch
+  // on the day the work finished.
+  await recordStatusChange(
+    [issueId],
+    input.columnId,
+    completionDay ? utcMidnight(completionDay) : createdAt,
+  );
+  if (input.cycleId != null)
+    await recordCycleChange(issueId, null, input.cycleId, cycleEnteredAt ?? undefined);
   if (input.parentId != null) await recordParentChange(issueId, null, input.parentId, actor);
   // Suppress the label_changed event on creation — the initial labels are part of
   // the issue.created payload, so a separate change event would be redundant.
@@ -1256,23 +1359,21 @@ export async function createIssue(
   // assignment notification below, the same as a later assignment does.
   await autoWatchIssue(project.id, issueId, [actorUserId]);
   await emitIssueEvent('issue.created', created, actor);
-  // An issue created already delegated to an agent enqueues a run, the same as
-  // delegating one later does.
-  await enqueueDelegateRun(created, actor);
-  if (!opts?.skipStatusRuns) await queueStatusRuns([issueId], input.columnId, actorUserId);
-  // An issue created already assigned to a member notifies them, the same as
-  // assigning one later does.
-  if (created.assigneeUserId) {
-    await notifyIssueChange({
-      projectId: project.id,
-      issueId,
-      actorUserId: actorUserId ?? null,
-      assignedUserId: created.assigneeUserId,
-    });
+  // A backfilled issue must not start a run, an automation, or an inbox item.
+  // The work already happened.
+  if (!historical) {
+    await enqueueDelegateRun(created, actor);
+    if (!opts?.skipStatusRuns) await queueStatusRuns([issueId], input.columnId, actorUserId);
+    if (created.assigneeUserId) {
+      await notifyIssueChange({
+        projectId: project.id,
+        issueId,
+        actorUserId: actorUserId ?? null,
+        assignedUserId: created.assigneeUserId,
+      });
+    }
   }
-  // A description written on creation reaches the people it mentions, the same as
-  // one written into an existing issue does.
-  if (!isOutsideAuthor(actor))
+  if (!historical && !isOutsideAuthor(actor))
     await notifyTextMentions({
       projectId: project.id,
       issueId,
@@ -1392,6 +1493,7 @@ export interface IssuePatch {
   estimateMinutes?: number | null;
   startDate?: string | null;
   dueDate?: string | null;
+  completedAt?: string | null;
 }
 
 // opts.onlyIfColumnId makes the write conditional: it applies only while the
@@ -1432,7 +1534,42 @@ export async function updateIssue(
   );
   await assertDelegate(before.projectId, patch.delegateUserId);
   await assertInitiative(before.projectId, patch.initiativeId);
-  await assertCycle(before.projectId, patch.cycleId, before.cycleId);
+  const nextColumnId = patch.columnId ?? before.columnId;
+  const nextCycleId = patch.cycleId !== undefined ? patch.cycleId : before.cycleId;
+  if (patch.completedAt === null) throw new HttpError(400, 'Completion date cannot be cleared');
+  let completionDay = patch.completedAt ?? null;
+  if (patch.completedAt) {
+    assertCompletionDay(patch.completedAt);
+    if ((await columnStateType(nextColumnId)) !== 'completed')
+      throw new HttpError(400, 'A completion date needs a completed column');
+    await assertMayRecordHistory(before.projectId, actor);
+    if (nextCycleId != null) {
+      const ref = await getCycleRef(nextCycleId);
+      if (ref && ref.projectId === before.projectId) {
+        if (ref.status !== 'completed')
+          throw new HttpError(
+            400,
+            'Set a completion date on a finished cycle, or on an issue that is not in a cycle',
+          );
+        if (patch.completedAt < ref.startDate || patch.completedAt > ref.endDate)
+          throw new HttpError(400, 'Completion date must fall within the cycle');
+      }
+    }
+  } else if (patch.cycleId != null && patch.cycleId !== before.cycleId) {
+    completionDay = await openCompletionDay(id);
+  }
+  const cycleEnteredAt = await assertCycle(before.projectId, patch.cycleId, before.cycleId, {
+    columnId: nextColumnId,
+    completionDay,
+    actor,
+  });
+  const completionAt = patch.completedAt ? utcMidnight(patch.completedAt) : null;
+  const backdated =
+    (patch.completedAt != null && patch.completedAt < todayUtc()) || cycleEnteredAt != null;
+  const historyAt =
+    backdated && completionDay != null && completionDay < todayUtc()
+      ? utcMidnight(completionDay)
+      : cycleEnteredAt;
   await assertColumn(before.projectId, patch.columnId);
   const movedToColumnId =
     patch.columnId !== undefined && patch.columnId !== before.columnId ? patch.columnId : null;
@@ -1489,26 +1626,51 @@ export async function updateIssue(
     });
     if (updated.length === 0) return getIssue(id);
   }
+  if (completionAt) {
+    await recordHistoricalCompletion(id, nextColumnId, completionAt);
+    // A completion date is not an issue column, so the row update above may not
+    // have run. The change still counts as an edit.
+    if (!changed)
+      await db
+        .update(issue)
+        .set({ updatedAt: sql`now()` as unknown as Date })
+        .where(eq(issue.id, id));
+  }
   const after = await getIssue(id);
   if (after) {
     const afterSnapshot = snapshot(after);
-    if (before.columnId !== afterSnapshot.columnId)
+    if (!completionAt && before.columnId !== afterSnapshot.columnId)
       await recordStatusChange([id], afterSnapshot.columnId);
-    await logIssueUpdate(before, afterSnapshot, actor);
-    await recordCycleChange(id, before.cycleId, afterSnapshot.cycleId);
+    await logIssueUpdate(
+      before,
+      afterSnapshot,
+      actor,
+      historyAt ? { at: historyAt, actions: ['cycle', 'status'] } : undefined,
+    );
+    if (patch.completedAt)
+      await recordActivity(
+        id,
+        [{ action: 'completed_at', to: textSide(patch.completedAt) }],
+        actor,
+        patch.completedAt < todayUtc() ? utcMidnight(patch.completedAt) : undefined,
+      );
+    await recordCycleChange(id, before.cycleId, afterSnapshot.cycleId, cycleEnteredAt ?? undefined);
     if (before.parentId !== after.parentId)
       await recordParentChange(id, before.parentId, after.parentId, actor);
-    if (changed) {
+    if (changed || completionAt) {
       await emitIssueEvent('issue.updated', after, actor);
       // Granular events fire in addition to issue.updated when their field changed.
       if (before.assigneeUserId !== after.assigneeUserId)
         await emitIssueEvent('issue.assigned', after, actor);
-      if (before.delegateUserId !== after.delegateUserId) await enqueueDelegateRun(after, actor);
+      if (!backdated && before.delegateUserId !== after.delegateUserId)
+        await enqueueDelegateRun(after, actor);
       if (before.columnId !== after.columnId) {
         await emitIssueEvent('issue.state_changed', after, actor);
-        await queueStatusRuns([id], after.columnId, actorId(actor));
-        await applySubtaskAutomation(after, actor, opts?.automationMoves ?? []);
-        await pushLinkedIssueState(id, after.columnId);
+        if (!backdated) {
+          await queueStatusRuns([id], after.columnId, actorId(actor));
+          await applySubtaskAutomation(after, actor, opts?.automationMoves ?? []);
+          await pushLinkedIssueState(id, after.columnId);
+        }
       }
     }
   }

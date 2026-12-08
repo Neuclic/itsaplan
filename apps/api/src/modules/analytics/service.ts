@@ -314,6 +314,7 @@ export async function getPulse(
          WHERE i.project_id = ${projectId}
            AND a.created_at >= ${start}::timestamptz
            AND a.created_at < ${until}::timestamptz
+           AND coalesce(a.payload->>'historical', '') <> 'true'
            ${actorUserId == null ? sql`` : sql`AND a.actor_user_id = ${actorUserId}`}
          GROUP BY 1) c ON c.bucket = s.bucket
      ORDER BY s.bucket
@@ -611,6 +612,9 @@ export async function listActivity(
   if (opts.action) conds.push(eq(issueActivity.action, opts.action));
   if (opts.from) conds.push(gte(issueActivity.createdAt, opts.from));
   if (opts.to) conds.push(lt(issueActivity.createdAt, opts.to));
+  // A backfilled completion is dated in the past and flagged, so it does not read
+  // as activity in the current period.
+  conds.push(sql`coalesce(${issueActivity.payload}->>'historical', '') <> 'true'`);
   if (before)
     conds.push(
       sql`(${issueActivity.createdAt}, ${issueActivity.id}) < (${before.ts}::timestamptz, ${before.id}::integer)`,

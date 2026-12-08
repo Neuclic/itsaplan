@@ -1,6 +1,6 @@
 import { db, issueStatus, projectColumn } from '@repo/db';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
-import { iso } from '#shared/lib';
+import { HttpError, iso } from '#shared/lib';
 
 // Reads and writes issue_status, the stretches an issue spent in one column.
 // issue.column_id holds only the column it is in now, and the change log records
@@ -37,6 +37,32 @@ export async function recordStatusChange(
         enteredAt: at,
       })),
     );
+  });
+}
+
+// Replaces an issue's status history with one open completed stretch at `enteredAt`.
+// Recording a historical completion says the issue was done then; earlier stretches
+// would put that moment in the middle of a later column.
+export async function recordHistoricalCompletion(
+  issueId: number,
+  columnId: number,
+  enteredAt: Date,
+): Promise<void> {
+  const [column] = await db
+    .select({ name: projectColumn.name, stateType: projectColumn.stateType })
+    .from(projectColumn)
+    .where(eq(projectColumn.id, columnId));
+  if (!column || column.stateType !== 'completed')
+    throw new HttpError(400, 'A completion date needs a completed column');
+  await db.transaction(async (tx) => {
+    await tx.delete(issueStatus).where(eq(issueStatus.issueId, issueId));
+    await tx.insert(issueStatus).values({
+      issueId,
+      columnId,
+      columnName: column.name,
+      stateType: column.stateType,
+      enteredAt,
+    });
   });
 }
 

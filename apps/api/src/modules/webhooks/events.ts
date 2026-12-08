@@ -69,6 +69,7 @@ const issue = {
   updatedAt: '2026-01-15T10:24:07.512Z',
   archivedAt: null,
   statusSince: '2026-01-14T16:02:11.404Z',
+  completedAt: null,
   shareToken: null,
   shareExtended: false,
   shareExpiresAt: null,

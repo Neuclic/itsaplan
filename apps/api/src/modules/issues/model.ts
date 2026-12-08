@@ -128,6 +128,8 @@ export const IssueResponse = t.Object({
   updatedAt: t.String(),
   archivedAt: t.Nullable(t.String()),
   statusSince: t.String(),
+  // When the issue entered the completed state it is still in, or null.
+  completedAt: t.Nullable(t.String()),
   shareToken: t.Nullable(t.String()),
   shareExtended: t.Boolean(),
   shareExpiresAt: t.Nullable(t.String()),
@@ -546,7 +548,9 @@ export const createIssueBody = t.Object({
   cycleId: t.Optional(
     t.Nullable(
       t.Integer({
-        description: 'Cycle id from list_cycles. A completed cycle is refused.',
+        description:
+          'Cycle id from list_cycles. A completed cycle takes a completed issue whose ' +
+          'completion date falls within it, and only from a project owner or a team owner or manager.',
       }),
     ),
   ),
@@ -586,6 +590,15 @@ export const createIssueBody = t.Object({
   estimateMinutes: t.Optional(EstimateMinutesSchema),
   startDate: t.Optional(t.Nullable(isoDate())),
   dueDate: t.Optional(t.Nullable(isoDate())),
+  completedAt: t.Optional(
+    t.Nullable(
+      isoDate(
+        'Day the issue was completed. Not in the future. Only a project owner or a team ' +
+          'owner or manager can set it, and only while the issue is in a completed column. ' +
+          'On a finished cycle the day must fall within that cycle.',
+      ),
+    ),
+  ),
   labelIds: t.Optional(t.Array(t.Integer(), { description: 'Label ids from get_project.labels.' })),
 });
 
@@ -810,7 +823,9 @@ export const updateIssueBody = t.Object({
   cycleId: t.Optional(
     t.Nullable(
       t.Integer({
-        description: 'Cycle id from list_cycles, or null to remove. A completed cycle is refused.',
+        description:
+          'Cycle id from list_cycles, or null to remove. A completed cycle takes a completed ' +
+          'issue whose completion date falls within it, and only from a project owner or a team owner or manager.',
       }),
     ),
   ),
@@ -827,6 +842,14 @@ export const updateIssueBody = t.Object({
   estimateMinutes: t.Optional(EstimateMinutesSchema),
   startDate: t.Optional(t.Nullable(isoDate())),
   dueDate: t.Optional(t.Nullable(isoDate())),
+  completedAt: t.Optional(
+    t.Nullable(
+      isoDate(
+        'Day the issue was completed. Not in the future. Only a project owner or a team ' +
+          'owner or manager can set it, and only while the issue is in a completed column.',
+      ),
+    ),
+  ),
   labelIds: t.Optional(t.Array(t.Integer(), { description: 'Replaces all labels.' })),
 });
 

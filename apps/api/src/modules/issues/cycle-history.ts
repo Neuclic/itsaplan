@@ -25,6 +25,7 @@ export async function recordCycleChange(
   issueId: number,
   before: number | null,
   after: number | null,
+  enteredAt?: Date,
 ): Promise<void> {
   if (before === after) return;
   if (before !== null) {
@@ -41,8 +42,12 @@ export async function recordCycleChange(
   }
   if (after !== null) {
     // An open record for this pair already exists when the issue moved back onto a
-    // cycle it never left in the table.
-    await db.insert(issueCycle).values({ issueId, cycleId: after }).onConflictDoNothing();
+    // cycle it never left in the table. `enteredAt` places a historical issue at the
+    // start of a finished cycle, so the cycle report counts it as planned then.
+    await db
+      .insert(issueCycle)
+      .values({ issueId, cycleId: after, ...(enteredAt ? { enteredAt } : {}) })
+      .onConflictDoNothing();
   }
 }
 

@@ -14,6 +14,15 @@ export const listCyclesQuery = t.Object({
   ),
 });
 
+export const cycleOptionsQuery = t.Object({
+  includeCompleted: t.Optional(
+    t.Literal('true', {
+      description:
+        'Also list finished cycles. Only a project owner or a team owner or manager receives them.',
+    }),
+  ),
+});
+
 export const completedCyclesQuery = t.Object(pageQueryFields);
 
 // CycleRow from the service. status follows from the dates against today (upcoming /

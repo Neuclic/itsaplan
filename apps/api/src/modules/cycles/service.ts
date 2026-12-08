@@ -202,9 +202,12 @@ export async function getCycle(id: number): Promise<CycleRow | null> {
 
 // The project a cycle belongs to and the state its dates put it in, or null if it
 // does not exist. What the checks on a cycle referenced by its own id read.
-export async function getCycleRef(
-  id: number,
-): Promise<{ projectId: number; status: CycleStatus } | null> {
+export async function getCycleRef(id: number): Promise<{
+  projectId: number;
+  status: CycleStatus;
+  startDate: string;
+  endDate: string;
+} | null> {
   const rows = await db
     .select({
       projectId: cycle.projectId,
@@ -218,9 +221,24 @@ export async function getCycleRef(
   return row
     ? {
         projectId: row.projectId,
+        startDate: row.startDate,
+        endDate: row.endDate,
         status: cycleStatus(row.startDate, row.endDate, row.completedAt),
       }
     : null;
+}
+
+// Finished cycles for the issue picker. The archive pages the full rows; the picker
+// only needs a name. status is completed for every row FINISHED selects.
+export async function listFinishedCycleOptions(
+  projectId: number,
+): Promise<{ id: number; name: string; status: 'completed' }[]> {
+  const rows = await db
+    .select({ id: cycle.id, name: cycle.name })
+    .from(cycle)
+    .where(and(eq(cycle.projectId, projectId), FINISHED))
+    .orderBy(desc(cycle.startDate), desc(cycle.id));
+  return rows.map((row) => ({ ...row, status: 'completed' as const }));
 }
 
 // Used by the access check on routes that address a cycle by its own id.

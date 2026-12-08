@@ -52,6 +52,7 @@ import { Pill } from '@/components/common/fields/Pill';
 import InitiativeSelect from '../fields/InitiativeSelect';
 import CycleSelect from '../fields/CycleSelect';
 import { useTranslations } from 'next-intl';
+import { usePermissions } from '@/hooks/usePermissions';
 
 export default function NewIssueModal({
   project,
@@ -70,6 +71,7 @@ export default function NewIssueModal({
 }) {
   const t = useTranslations('issue.create');
   const tFields = useTranslations('issue.fields');
+  const { isAdmin } = usePermissions(project);
   const { data: session } = useSession();
   const [initial] = useState(() => newIssueInput(project, defaults, session?.user.id ?? null));
   const [title, setTitle] = useState(initial.title);
@@ -91,6 +93,7 @@ export default function NewIssueModal({
   const [estimateMinutes, setEstimateMinutes] = useState<number | null>(null);
   const [startDate, setStartDate] = useState(initial.startDate ?? '');
   const [dueDate, setDueDate] = useState(initial.dueDate ?? '');
+  const [completedAt, setCompletedAt] = useState('');
   const [labelIds, setLabelIds] = useState<number[]>(initial.labelIds ?? []);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -191,6 +194,17 @@ export default function NewIssueModal({
   // start. Equal dates are allowed.
   const latestStart = parseDate(dueDate);
   const earliestDue = parseDate(startDate);
+  const columnCompleted =
+    project.columns.find((column) => column.id === columnId)?.stateType === 'completed';
+
+  function changeColumn(id: number) {
+    setColumnId(id);
+    const done = project.columns.find((column) => column.id === id)?.stateType === 'completed';
+    if (!done) {
+      setCompletedAt('');
+      setCycle((current) => (current?.status === 'completed' ? null : current));
+    }
+  }
 
   const errorMessage = error ?? attachments.error;
   const bodyDefs = fieldDefs.filter((d) => d.showInBody);
@@ -213,7 +227,7 @@ export default function NewIssueModal({
     setApplyCount((n) => n + 1);
     if (next.titleTemplate) setTitle(next.titleTemplate);
     setDescription(next.descriptionTemplate);
-    if (next.columnId != null) setColumnId(next.columnId);
+    if (next.columnId != null) changeColumn(next.columnId);
     if (next.typeId != null) setTypeId(next.typeId);
     if (next.priority != null) setPriority(next.priority);
     if (
@@ -246,6 +260,7 @@ export default function NewIssueModal({
           estimateMinutes,
           startDate: startDate || null,
           dueDate: dueDate || null,
+          completedAt: columnCompleted && completedAt ? completedAt : null,
           labelIds,
         },
       });
@@ -376,7 +391,7 @@ export default function NewIssueModal({
         <div
           className={`${bodyDefs.length > 0 ? 'mt-8' : 'mt-4'} flex flex-wrap items-center gap-2`}
         >
-          <StatusSelect columns={project.columns} value={columnId} onChange={setColumnId} />
+          <StatusSelect columns={project.columns} value={columnId} onChange={changeColumn} />
 
           {(assignableMembers(project.assignees).length > 0 || assigneeUserId != null) && (
             <AssigneeSelect
@@ -411,7 +426,12 @@ export default function NewIssueModal({
           )}
 
           {project.project.cyclesEnabled && (
-            <CycleSelect projectKey={project.project.ref} value={cycle} onChange={setCycle} />
+            <CycleSelect
+              projectKey={project.project.ref}
+              value={cycle}
+              onChange={setCycle}
+              includeCompleted={isAdmin && columnCompleted}
+            />
           )}
 
           {project.labels.length > 0 && (
@@ -444,6 +464,16 @@ export default function NewIssueModal({
             onChange={(v) => setDueDate(v ?? '')}
             disabled={earliestDue ? { before: earliestDue } : undefined}
           />
+
+          {isAdmin && columnCompleted && (
+            <DatePill
+              value={completedAt || null}
+              placeholder={tFields('completedAt')}
+              onChange={(v) => setCompletedAt(v ?? '')}
+              clearable={false}
+              disabled={{ after: new Date() }}
+            />
+          )}
 
           {activeDefs.map((def) => (
             <IssueCustomFieldPill
