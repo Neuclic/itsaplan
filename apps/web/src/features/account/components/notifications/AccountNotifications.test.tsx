@@ -38,6 +38,7 @@ const off = {
   commented: false,
   state_changed: false,
   reacted: false,
+  due: false,
 };
 const none: NotificationPreferences = {
   emailEvents: off,
@@ -268,6 +269,8 @@ describe('AccountNotificationsPage', () => {
     await click(button(labels.defaults));
 
     assert.ok(box(labels.defaults, labels.events.assigned, labels.push));
+    assert.ok(box(labels.defaults, labels.events.due, labels.push));
+    assert.equal(box(labels.defaults, labels.events.due, labels.email), null);
   });
 
   it('has a Slack column only in a project that sends to the connected Slack workspace', async () => {

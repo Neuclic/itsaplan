@@ -215,7 +215,8 @@
       "mentioned": "Menzioni",
       "commented": "Commenti sulle issue che segui",
       "state_changed": "Cambi di stato delle issue che segui",
-      "reacted": "Reazioni ai tuoi commenti"
+      "reacted": "Reazioni ai tuoi commenti",
+      "due": "In scadenza oggi e in ritardo"
     },
     "channels": "Canali",
     "email": "Email",

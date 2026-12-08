@@ -13,6 +13,7 @@ const none = {
   commented: false,
   state_changed: false,
   reacted: false,
+  due: false,
 };
 const off = {
   emailEvents: none,

@@ -3,6 +3,7 @@ import { processAgentRuns } from '#modules/agents/core/run-poller';
 import { dispatchInvocations } from '#modules/agents/invocation/service';
 import { pruneAgentTraces } from '#modules/agents/core/runtime/trace-retention';
 import { sweepStaleIssues } from '#modules/issues/auto-archive';
+import { sweepDueReminders } from '#modules/notifications/due-reminders';
 import { sweepExpiredShares } from '#modules/share/service';
 
 // The api's background jobs, started by index.ts rather than assembled into the app,
@@ -26,6 +27,8 @@ export function startBackgroundJobs(): void {
   // token away; once a minute keeps the stored state close to what users see.
   startLoop('share-expiry', expireShares, (jobs) => minutes(jobs.sweeps.shareExpiryMinutes));
   startLoop('agent-traces', pruneTraces, (jobs) => minutes(jobs.sweeps.tracePruneMinutes));
+  // A calendar-day reminder. An hour keeps it near the start of the database date.
+  startLoop('due-reminders', remindDueIssues, () => minutes(60));
 }
 
 function minutes(value: number): number {
@@ -40,6 +43,11 @@ async function autoArchive(): Promise<void> {
 async function expireShares(): Promise<void> {
   const revoked = await sweepExpiredShares();
   if (revoked > 0) console.log(`[background] revoked ${revoked} expired share links`);
+}
+
+async function remindDueIssues(): Promise<void> {
+  const queued = await sweepDueReminders();
+  if (queued > 0) console.log(`[background] queued ${queued} due reminders`);
 }
 
 // Not awaited: a slot that frees is filled on the next tick, not once the slowest run

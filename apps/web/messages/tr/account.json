@@ -215,7 +215,8 @@
       "mentioned": "Bahsetmeler",
       "commented": "Takip ettiğiniz işlerdeki yorumlar",
       "state_changed": "Takip ettiğiniz işlerdeki durum değişiklikleri",
-      "reacted": "Yorumlarınıza verilen tepkiler"
+      "reacted": "Yorumlarınıza verilen tepkiler",
+      "due": "Bugün son günü gelen ve geciken"
     },
     "channels": "Kanallar",
     "email": "E-posta",

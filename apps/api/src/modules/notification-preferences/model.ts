@@ -7,10 +7,18 @@ const baseEventFields = {
   state_changed: t.Boolean(),
 };
 
-const EventToggles = t.Object({ ...baseEventFields, reacted: t.Boolean() });
+const EventToggles = t.Object({
+  ...baseEventFields,
+  reacted: t.Boolean(),
+  due: t.Boolean(),
+});
 
-// `reacted` left out reads as off, so a client that predates it still saves.
-const EventTogglesBody = t.Object({ ...baseEventFields, reacted: t.Optional(t.Boolean()) });
+// `reacted` and `due` left out read as off, so a client that predates a key still saves.
+const EventTogglesBody = t.Object({
+  ...baseEventFields,
+  reacted: t.Optional(t.Boolean()),
+  due: t.Optional(t.Boolean()),
+});
 
 export const NotificationPreferences = t.Object({
   emailEvents: EventToggles,

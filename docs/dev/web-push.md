@@ -92,6 +92,29 @@ while the api already stores rows made with the new ones.
 Safari on iOS and iPadOS offers push only to the app added to the Home Screen, from 16.4. In a
 Safari tab the switch says so.
 
+## Due reminders
+
+The api queues a push for the assignee on the calendar day of an open issue's due
+date. It queues one more on the first sweep after that day, while the issue is still
+open. An open issue is unarchived, in an unarchived project, in a backlog, unstarted or
+started column, in an unlocked workspace. The assignee is still a project member.
+The account is active.
+
+The assignee has Push on, and Due today and overdue ticked for that project or in the
+defaults the project follows. Each browser subscribed with the current VAPID key gets
+one delivery. The title is the issue key and title. The body is `Due today` or
+`Overdue`. The url is the issue page. The tag is `due-<issue id>-<due date>-due` or
+`due-<issue id>-<due date>-overdue`.
+
+A later sweep queues no second delivery for that reminder. A new due date queues
+for that date. A new assignee is reminded on their own. The calendar day is the
+database's `current_date`. Each api replica runs the sweep every 60 minutes. The
+first replica to record the reminder queues the deliveries.
+
+The Due checkbox is in the Push column, while the user has a push subscription. The
+reminder is a push delivery with no inbox row. Email, Telegram, Slack and Discord
+have no due reminder.
+
 ## Tests
 
 | What                                        | Where                                                             |
@@ -100,6 +123,7 @@ Safari tab the switch says so.
 | the push service's answers                  | `apps/worker/src/__tests__/integration/push-send.test.ts`         |
 | the routes                                  | `apps/api/src/modules/push/__tests__/integration/push.test.ts`    |
 | what is queued                              | `apps/api/src/modules/notifications/__tests__/integration/notifications.test.ts` |
+| due reminders                               | `apps/api/src/modules/notifications/__tests__/integration/due-reminders.test.ts` |
 | the switch, the flag                        | `apps/web/src/features/account/components/notifications/AccountNotificationPush.test.tsx` |
 | desktop notifications standing down         | `apps/web/src/hooks/useDesktopNotifications.test.tsx`             |
 | the Push column                             | `apps/web/src/features/account/components/notifications/AccountNotifications.test.tsx` |

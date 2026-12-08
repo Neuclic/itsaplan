@@ -7,6 +7,8 @@ export interface NotificationEventToggles {
   commented: boolean;
   state_changed: boolean;
   reacted: boolean;
+  // Push reminder for an issue's due date. The other channels store it and do not send it.
+  due: boolean;
 }
 
 // Which issue events go to each channel. Email is sent to the account address, Telegram to

@@ -2996,6 +2996,31 @@ export const importRecord = pgTable(
   ],
 );
 
+// A due-date push already queued for an assignee. `due` is the calendar day of the
+// due date; `overdue` is the first sweep after it. The date is part of the key, so a
+// later date is a new reminder. The row is written in the same transaction as the
+// outbox rows, so another sweep, including on a second api replica, sends nothing.
+export const dueReminder = pgTable(
+  'due_reminder',
+  {
+    id: serial('id').primaryKey(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    issueId: integer('issue_id')
+      .notNull()
+      .references(() => issue.id, { onDelete: 'cascade' }),
+    dueDate: date('due_date').notNull(),
+    kind: text('kind').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique('due_reminder_once').on(t.userId, t.issueId, t.dueDate, t.kind),
+    check('due_reminder_kind_check', sql`${t.kind} IN ('due', 'overdue')`),
+    index('due_reminder_issue_idx').on(t.issueId),
+  ],
+);
+
 // Per-user inbox notifications. One row per (recipient, event): a user is notified
 // about an issue they are involved in (assigned to them, mentioned, or watching it
 // when it is commented on or moved), or about a document that mentions them in its
