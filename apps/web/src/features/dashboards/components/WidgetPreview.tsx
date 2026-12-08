@@ -54,6 +54,15 @@ const TIME_IN_COLUMNS = [
 ];
 
 const PREVIEW: Record<WidgetType, ReactNode> = {
+  completion: (
+    <>
+      <text x={8} y={22} fontSize={16} className="fill-foreground font-semibold">
+        62%
+      </text>
+      {bar(8, 28, 36, TEXT)}
+      {bar(62, 28, 22)}
+    </>
+  ),
   stat: (
     <>
       {bar(8, 7, 28)}

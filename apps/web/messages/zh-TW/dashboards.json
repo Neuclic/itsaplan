@@ -98,6 +98,10 @@
     "cycle_time": {
       "label": "各欄停留時間",
       "description": "目前週期已完成的工作項目在各欄停留的時間"
+    },
+    "completion": {
+      "label": "完成度",
+      "description": "已完成工作項目所占比例。已取消的工作項目不計入。"
     }
   },
   "breakdown": {
@@ -255,6 +259,10 @@
       "external": "外部",
       "internal": "內建"
     }
+  },
+  "completion": {
+    "empty": "暫無可統計的工作項目。",
+    "doneOf": "{total} 項中已完成 {done} 項"
   },
   "defaultWidgets": {
     "open": "未關閉",

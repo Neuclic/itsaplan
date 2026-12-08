@@ -8,6 +8,7 @@ import { EMPTY_FILTER_SET, type FilterSet } from '@/utils/filters';
 import { uuid } from '@/utils/uuid';
 
 export type WidgetType =
+  | 'completion'
   | 'stat'
   | 'recent_issues'
   | 'activity_feed'
@@ -96,6 +97,7 @@ export const WIDGET_DEFAULTS: Record<
   WidgetType,
   { w: number; h: number; minH: number; config: WidgetConfig }
 > = {
+  completion: { w: 6, h: 6, minH: 3, config: {} },
   stat: { w: 3, h: 3, minH: 2, config: {} },
   recent_issues: { w: 6, h: 7, minH: 3, config: { sort: 'created', limit: 10 } },
   activity_feed: { w: 6, h: 7, minH: 3, config: { limit: 20 } },
@@ -229,21 +231,21 @@ const UNASSIGNED_FILTER: FilterSet = {
   conditions: [{ id: 'c1', field: 'assignee', op: 'is', values: [null] }],
 };
 
-// The built-in layout shown when a project has no saved dashboards. Saving it
-// persists it as the project's first real dashboard, so the tile names are taken
-// in the reader's language (messages under `dashboards.defaultWidgets`). The top
-// row is small metric tiles (each a filtered count), then the charts, pulse, and
-// the two lists.
+// The built-in layout shown for the Overview tab. Saving it persists it as a real
+// dashboard, so the tile names are taken in the reader's language (messages under
+// `dashboards.defaultWidgets`). Completion sits beside the metric tiles (each a
+// filtered count), then the charts, pulse, and the two lists.
 export type DefaultStatKey = 'open' | 'inProgress' | 'backlog' | 'unassigned';
 
 export function defaultDashboardLayout(
   statTitle: (key: DefaultStatKey) => string,
 ): DashboardLayout {
   return [
+    { id: 'default-completion', type: 'completion', x: 0, y: 0, w: 6, h: 6 },
     {
       id: 'default-open',
       type: 'stat',
-      x: 0,
+      x: 6,
       y: 0,
       w: 3,
       h: 3,
@@ -253,7 +255,7 @@ export function defaultDashboardLayout(
     {
       id: 'default-progress',
       type: 'stat',
-      x: 3,
+      x: 9,
       y: 0,
       w: 3,
       h: 3,
@@ -264,7 +266,7 @@ export function defaultDashboardLayout(
       id: 'default-backlog',
       type: 'stat',
       x: 6,
-      y: 0,
+      y: 3,
       w: 3,
       h: 3,
       title: statTitle('backlog'),
@@ -274,32 +276,40 @@ export function defaultDashboardLayout(
       id: 'default-unassigned',
       type: 'stat',
       x: 9,
-      y: 0,
+      y: 3,
       w: 3,
       h: 3,
       title: statTitle('unassigned'),
       config: { filters: UNASSIGNED_FILTER },
     },
-    { id: 'default-throughput', type: 'throughput', x: 0, y: 3, w: 6, h: 6, config: { weeks: 12 } },
+    { id: 'default-throughput', type: 'throughput', x: 0, y: 6, w: 6, h: 6, config: { weeks: 12 } },
     {
       id: 'default-breakdown',
       type: 'breakdown',
       x: 6,
-      y: 3,
+      y: 6,
       w: 6,
       h: 6,
       config: { by: 'status' },
     },
-    { id: 'default-pulse', type: 'pulse', x: 0, y: 9, w: 12, h: 5, config: { granularity: 'day' } },
+    {
+      id: 'default-pulse',
+      type: 'pulse',
+      x: 0,
+      y: 12,
+      w: 12,
+      h: 5,
+      config: { granularity: 'day' },
+    },
     {
       id: 'default-recent',
       type: 'recent_issues',
       x: 0,
-      y: 14,
+      y: 17,
       w: 6,
       h: 7,
       config: { sort: 'created', limit: 10 },
     },
-    { id: 'default-activity', type: 'activity_feed', x: 6, y: 14, w: 6, h: 7, config: {} },
+    { id: 'default-activity', type: 'activity_feed', x: 6, y: 17, w: 6, h: 7, config: {} },
   ];
 }

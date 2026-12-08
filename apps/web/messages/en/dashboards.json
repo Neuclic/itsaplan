@@ -98,6 +98,10 @@
     "cycle_time": {
       "label": "Time in columns",
       "description": "How long the current cycle's done issues spent in each column"
+    },
+    "completion": {
+      "label": "Completion",
+      "description": "Share of issues that are done. Canceled issues are left out."
     }
   },
   "breakdown": {
@@ -255,6 +259,10 @@
       "external": "External",
       "internal": "Internal"
     }
+  },
+  "completion": {
+    "empty": "No issues to count yet.",
+    "doneOf": "{done} of {total} done"
   },
   "defaultWidgets": {
     "open": "Open",

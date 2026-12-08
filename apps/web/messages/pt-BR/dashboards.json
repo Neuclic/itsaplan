@@ -98,6 +98,10 @@
     "cycle_time": {
       "label": "Tempo nas colunas",
       "description": "Quanto tempo as issues concluídas do ciclo atual passaram em cada coluna"
+    },
+    "completion": {
+      "label": "Conclusão",
+      "description": "Parte das issues concluídas. Issues canceladas ficam de fora."
     }
   },
   "breakdown": {
@@ -255,6 +259,10 @@
       "external": "Externo",
       "internal": "Interno"
     }
+  },
+  "completion": {
+    "empty": "Nenhuma issue para contar ainda.",
+    "doneOf": "{done} de {total} concluídas"
   },
   "defaultWidgets": {
     "open": "Abertas",

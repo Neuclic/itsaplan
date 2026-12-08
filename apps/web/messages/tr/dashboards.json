@@ -98,6 +98,10 @@
     "cycle_time": {
       "label": "Sütunlarda geçen süre",
       "description": "Mevcut döngüde tamamlanan işlerin her sütunda geçirdiği süre"
+    },
+    "completion": {
+      "label": "Tamamlanma",
+      "description": "Tamamlanan işlerin payı. İptal edilen işler sayılmaz."
     }
   },
   "breakdown": {
@@ -255,6 +259,10 @@
       "external": "Harici",
       "internal": "Dahili"
     }
+  },
+  "completion": {
+    "empty": "Henüz sayılacak iş yok.",
+    "doneOf": "{total} işten {done} tanesi tamam"
   },
   "defaultWidgets": {
     "open": "Açık",

@@ -98,6 +98,10 @@
     "cycle_time": {
       "label": "열별 체류 시간",
       "description": "현재 사이클에서 완료된 이슈가 각 열에 머문 시간"
+    },
+    "completion": {
+      "label": "완료율",
+      "description": "완료된 이슈의 비율입니다. 취소된 이슈는 제외합니다."
     }
   },
   "breakdown": {
@@ -255,6 +259,10 @@
       "external": "외부",
       "internal": "내부"
     }
+  },
+  "completion": {
+    "empty": "집계할 이슈가 아직 없습니다.",
+    "doneOf": "{total}개 중 {done}개 완료"
   },
   "defaultWidgets": {
     "open": "열림",
