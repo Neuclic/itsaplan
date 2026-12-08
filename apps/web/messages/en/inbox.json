@@ -8,6 +8,8 @@
   "notificationType": "Notification type",
   "showRead": "Show read",
   "showSnoozed": "Show snoozed",
+  "groupByIssue": "Group by issue",
+  "groupCount": "{count, plural, one {# notification} other {# notifications}}",
   "markAllRead": "Mark all as read",
   "deleteAllRead": "Delete all read",
   "deleteAllCompleted": "Delete for completed issues",

@@ -8,6 +8,8 @@
   "notificationType": "Tipo de notificação",
   "showRead": "Mostrar lidas",
   "showSnoozed": "Mostrar adiadas",
+  "groupByIssue": "Agrupar por issue",
+  "groupCount": "{count, plural, one {# notificação} other {# notificações}}",
   "markAllRead": "Marcar todas como lidas",
   "deleteAllRead": "Excluir todas as lidas",
   "deleteAllCompleted": "Excluir notificações de issues concluídas",

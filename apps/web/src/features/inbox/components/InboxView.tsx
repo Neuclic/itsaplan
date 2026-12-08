@@ -27,7 +27,7 @@ export default function InboxView({ project }: { project: ProjectDetail }) {
   const projectKey = project.project.ref;
   const projectId = project.project.id;
 
-  const { filters, changeFilters } = useInboxFilters(projectKey);
+  const { filters, groupByIssue, changeFilters, setGroupByIssue } = useInboxFilters(projectKey);
   const [selected, setSelected] = useState<Notification | null>(null);
   const isMobile = useIsMobile();
 
@@ -68,7 +68,9 @@ export default function InboxView({ project }: { project: ProjectDetail }) {
         <InboxToolbar
           unread={unreadQuery.data ?? 0}
           filters={filters}
+          groupByIssue={groupByIssue}
           onFiltersChange={changeFilters}
+          onGroupByIssueChange={setGroupByIssue}
           onMarkAllRead={() => markAllRead.mutate(filters)}
           onDeleteRead={() => deleteNotifications.mutate({ scope: 'read', filters })}
           onDeleteCompleted={async () => {
@@ -77,6 +79,7 @@ export default function InboxView({ project }: { project: ProjectDetail }) {
         />
         <InboxList
           items={items}
+          groupByIssue={groupByIssue}
           isLoading={query.isLoading}
           selectedId={selected?.id ?? null}
           onSelect={onSelect}

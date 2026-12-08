@@ -8,6 +8,8 @@
   "notificationType": "Тип сповіщення",
   "showRead": "Показувати прочитані",
   "showSnoozed": "Показувати відкладені",
+  "groupByIssue": "Групувати за задачею",
+  "groupCount": "{count, plural, one {# сповіщення} few {# сповіщення} many {# сповіщень} other {# сповіщення}}",
   "markAllRead": "Позначити всі прочитаними",
   "deleteAllRead": "Видалити всі прочитані",
   "deleteAllCompleted": "Видалити сповіщення для завершених задач",

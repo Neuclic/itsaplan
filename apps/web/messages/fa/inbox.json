@@ -8,6 +8,8 @@
   "notificationType": "نوع اعلان",
   "showRead": "خوانده‌شده‌ها را نشان بده",
   "showSnoozed": "به‌تعویق‌افتاده‌ها را نشان بده",
+  "groupByIssue": "گروه‌بندی بر اساس تسک",
+  "groupCount": "{count} اعلان",
   "markAllRead": "علامت‌گذاری همه به‌عنوان خوانده‌شده",
   "deleteAllRead": "حذف همه موارد خوانده‌شده",
   "deleteAllCompleted": "حذف اعلان‌های تسک‌های تکمیل‌شده",

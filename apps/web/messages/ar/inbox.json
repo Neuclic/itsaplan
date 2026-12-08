@@ -8,6 +8,8 @@
   "notificationType": "نوع الإشعار",
   "showRead": "إظهار المقروءة",
   "showSnoozed": "إظهار المؤجّلة",
+  "groupByIssue": "تجميع حسب المهمة",
+  "groupCount": "{count, plural, one {إشعار واحد} two {إشعاران} few {# إشعارات} many {# إشعارًا} other {# إشعار}}",
   "markAllRead": "تعليم الكل كمقروء",
   "deleteAllRead": "حذف كل المقروءة",
   "deleteAllCompleted": "حذف إشعارات المهام المكتملة",

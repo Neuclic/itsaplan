@@ -8,6 +8,8 @@
   "notificationType": "Tipo di notifica",
   "showRead": "Mostra lette",
   "showSnoozed": "Mostra in pausa",
+  "groupByIssue": "Raggruppa per issue",
+  "groupCount": "{count, plural, one {# notifica} other {# notifiche}}",
   "markAllRead": "Segna tutte come lette",
   "deleteAllRead": "Elimina tutte le lette",
   "deleteAllCompleted": "Elimina per issue completate",

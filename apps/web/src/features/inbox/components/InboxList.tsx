@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import type { Notification } from '@/lib/api/endpoints/notifications';
 import ListSkeleton from '@/components/common/skeleton/ListSkeleton';
+import { groupInboxNotifications } from '../utils/groupInboxNotifications';
+import InboxListGroup from './InboxListGroup';
 import InboxListItem from './InboxListItem';
 
 // The scrollable notification list. Empty and loading states render in place. New
@@ -11,6 +13,7 @@ import InboxListItem from './InboxListItem';
 // and paging are owned by the page.
 export default function InboxList({
   items,
+  groupByIssue,
   isLoading,
   selectedId,
   onSelect,
@@ -22,6 +25,7 @@ export default function InboxList({
   onLoadMore,
 }: {
   items: Notification[];
+  groupByIssue: boolean;
   isLoading: boolean;
   selectedId: number | null;
   onSelect: (n: Notification) => void;
@@ -34,6 +38,17 @@ export default function InboxList({
 }) {
   const t = useTranslations('inbox');
   const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const [expanded, setExpanded] = useState<Set<number>>(() => new Set());
+  const rows = useMemo(() => groupInboxNotifications(items, groupByIssue), [items, groupByIssue]);
+
+  const toggleGroup = (issueId: number) => {
+    setExpanded((current) => {
+      const next = new Set(current);
+      if (next.has(issueId)) next.delete(issueId);
+      else next.add(issueId);
+      return next;
+    });
+  };
 
   useEffect(() => {
     const el = sentinelRef.current;
@@ -59,17 +74,31 @@ export default function InboxList({
   }
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      {items.map((n) => (
-        <InboxListItem
-          key={n.id}
-          notification={n}
-          selected={n.id === selectedId}
-          onSelect={() => onSelect(n)}
-          onToggleRead={(read) => onToggleRead(n, read)}
-          onSnooze={(until) => onSnooze(n, until)}
-          onDelete={() => onDelete(n)}
-        />
-      ))}
+      {rows.map((row) =>
+        row.kind === 'issue' ? (
+          <InboxListGroup
+            key={`issue-${row.issueId}`}
+            notifications={row.notifications}
+            expanded={expanded.has(row.issueId)}
+            selectedId={selectedId}
+            onToggle={() => toggleGroup(row.issueId)}
+            onSelect={onSelect}
+            onToggleRead={onToggleRead}
+            onSnooze={onSnooze}
+            onDelete={onDelete}
+          />
+        ) : (
+          <InboxListItem
+            key={row.notification.id}
+            notification={row.notification}
+            selected={row.notification.id === selectedId}
+            onSelect={() => onSelect(row.notification)}
+            onToggleRead={(read) => onToggleRead(row.notification, read)}
+            onSnooze={(until) => onSnooze(row.notification, until)}
+            onDelete={() => onDelete(row.notification)}
+          />
+        ),
+      )}
       {hasNextPage && <div ref={sentinelRef} className="h-px" />}
       {isFetchingNextPage && <ListSkeleton rows={2} className="p-3" rowClassName="h-16" />}
     </div>
