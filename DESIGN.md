@@ -69,7 +69,8 @@ a divider shows on every surface.
 
 ## Scale & shape
 
-- **Type:** Inter Variable (`--font-sans`, also `--font-heading`). Weight and size carry
+- **Type:** Inter Variable (`--font-sans`, also `--font-heading`). The Persian
+  interface uses Vazirmatn Variable, which ships with the app. Weight and size carry
   hierarchy — do not add display faces. Body ≥ 14px in dense chrome, ≥ 16px for reading.
 - **Line-height:** the `--text-*--line-height` tokens in `globals.css` replace Tailwind's
   defaults, which are tuned for 16px prose and leave `text-xs`/`text-sm` cramped. Body sizes

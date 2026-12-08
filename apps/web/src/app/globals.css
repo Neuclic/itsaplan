@@ -6,11 +6,29 @@
    axis, so small text gets the wider-spaced optical master. */
 @import 'inter-ui/inter-variable.css';
 
+/* Vazirmatn, SIL OFL. One file and no unicode-range: a split face puts ZWNJ
+   in another file and breaks Persian joining. Fetched only when the family is used. */
+@font-face {
+  font-family: 'Vazirmatn';
+  src:
+    url('../fonts/vazirmatn/vazirmatn-wght.woff2') format('woff2 supports variations'),
+    url('../fonts/vazirmatn/vazirmatn-wght.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* `--font-sans` points at `--font-interface`. `@theme inline` copies the token
+   into `font-sans`, and a var() is what a Persian page can still replace. */
+html[lang='fa'] {
+  --font-interface: 'Vazirmatn', 'InterVariable', sans-serif;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: 'InterVariable', sans-serif;
+  --font-sans: var(--font-interface);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -78,6 +96,7 @@
 /* Grayscale ramps with no hue, and the page never sits on pure white or pure black.
    Text pairs are measured with APCA, not eyeballed: see DESIGN.md for the thresholds. */
 :root {
+  --font-interface: 'InterVariable', sans-serif;
   --background: oklch(0.985 0 0);
   --foreground: oklch(0.18 0 0);
   --card: oklch(0.998 0 0);
